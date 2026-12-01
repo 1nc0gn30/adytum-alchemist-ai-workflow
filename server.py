@@ -16,7 +16,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = "2.4.0"
+VERSION = "2.5.0"
 SERVICE_ID = "adytum-alchemist-ai-workflow"
 SERVICE_TITLE = "Adytum Planner — 22-Key Hermetic AI Workbench"
 

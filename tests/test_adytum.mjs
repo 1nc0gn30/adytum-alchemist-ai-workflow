@@ -183,7 +183,7 @@ test('server.py serves /health, /api/keys, POST /api/validate, OPTIONS preflight
         if (res.status === 200) {
           const data = await res.json();
           assert.equal(data.status, 'online');
-          assert.equal(data.version, '2.4.0');
+          assert.equal(data.version, '2.5.0');
           assert.equal(data.arcana_count, 22);
           assert.equal(data.port, port);
           assert.equal(res.headers.get('access-control-allow-origin'), `http://127.0.0.1:${port}`);
@@ -225,4 +225,48 @@ test('server.py serves /health, /api/keys, POST /api/validate, OPTIONS preflight
   } finally {
     proc.kill('SIGTERM');
   }
+});
+
+test('lessonShare deep links parse/build 22 keys and reject hostile input', () => {
+  const out = execFileSync(
+    'npx',
+    [
+      'tsx',
+      '-e',
+      `import { parseLessonKeyHash, buildLessonKeyHash } from './src/lib/lessonShare.ts';
+       const cases = [
+         ['#key=18', 18], ['#0', 0], ['#21', 21], ['key=5', 5], ['#key=007', 7],
+         ['#key=22', null], ['#key=-1', null], ['#moon', null], ['#key=3.5', null],
+         ['#key=18;alert(1)', null], ['', null], ['#key=', null], ['#KEY=4', null],
+       ];
+       for (const [input, want] of cases) {
+         const got = parseLessonKeyHash(input);
+         if (got !== want) { console.error('FAIL ' + input + ' -> ' + got); process.exit(1); }
+       }
+       if (buildLessonKeyHash(18) !== '#key=18') process.exit(1);
+       if (buildLessonKeyHash(99) !== '#key=21') process.exit(1);
+       if (buildLessonKeyHash(-3) !== '#key=0') process.exit(1);
+       console.log('DEEP-LINK-OK');`,
+    ],
+    { cwd: ROOT, encoding: 'utf8' }
+  );
+  assert.ok(out.includes('DEEP-LINK-OK'), `lessonShare round-trip failed: ${out}`);
+});
+
+test('App.tsx wires lesson deep links and copy button without touching secrets', () => {
+  const appSrc = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
+  for (const needle of [
+    'from "@/lib/lessonShare"',
+    'parseLessonKeyHash(window.location.hash',
+    'buildLessonKeyHash(selectedPreviewKey)',
+    'handleCopyLessonLink',
+    'Copy Lesson Link',
+    'openSelectedKeyOffline(deepKey)',
+    'deepLinkConsumed',
+  ]) {
+    assert.ok(appSrc.includes(needle), `Missing deep-link wiring: ${needle}`);
+  }
+  const handlerSpan = appSrc.slice(appSrc.indexOf('const handleCopyLessonLink'));
+  assert.ok(/clipboard/i.test(handlerSpan.slice(0, 900)), 'Copy handler must use the clipboard API');
+  assert.ok(!/apiKey/i.test(handlerSpan.slice(0, 900)), 'Copy handler must never reference API keys');
 });

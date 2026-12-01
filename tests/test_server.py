@@ -71,7 +71,7 @@ def test_health_and_status_endpoints(live_server):
         data = json.loads(raw)
         assert data["status"] == "online"
         assert data["service"] == "adytum-alchemist-ai-workflow"
-        assert data["version"] == "2.4.0"
+        assert data["version"] == "2.5.0"
         assert data["arcana_count"] == 22
         assert data["port"] == live_server
 

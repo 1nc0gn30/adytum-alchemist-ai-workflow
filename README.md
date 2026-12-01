@@ -6,7 +6,7 @@ Local-first 22 Major Arcana symbolic study workbench, offline AI-Chemistry curri
 
 ## What It Does
 
-`adytum-alchemist-ai-workflow` (`v2.4.0`) unifies three verified surfaces under one identity (**Adytum Planner — 22-Key Hermetic AI Workbench**):
+`adytum-alchemist-ai-workflow` (`v2.5.0`) unifies three verified surfaces under one identity (**Adytum Planner — 22-Key Hermetic AI Workbench**):
 - **Standalone Web Workbench (`127.0.0.1:8135`)**: Browse all 22 Major Arcana (**Key 0 `The Fool`** → **Key 21 `The World`**) with HD card art (`/tarot/*.jpg`), Hebrew letters, gematria values, offline AI-Chemistry lessons (`src/data/adytumKeys.json`), canonical BOTA study excerpts (`public/tarot/info.txt`), and a pausable 5-minute contemplation timer with optional local Ollama (`127.0.0.1:11434`) Socratic guidance.
 - **Deterministic CLI & Loopback API (`adytum`, `server.py`)**: Query the 22 Hermetic keys (`GET /api/keys`), run negation-aware 15-rule architectural plan audits (`POST /api/validate`, `adytum validate`), and coherently auto-harden specs (`POST /api/harden`, `adytum harden`).
 - **Zoth Studio v2 God-Mode Deck (`/tools/adytum-alchemist-ai-workflow`)**: Adds the interactive Tree of Life lattice, 3D `.glb` Arcana dioramas, LTX-Video 2B loops, and live browser PRD gatekeeper alongside the embedded `:8135` workbench.

@@ -18,6 +18,7 @@ import {
   BookOpen,
   PlugZap,
   RefreshCw,
+  Link2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -28,6 +29,7 @@ import {
   type ProviderId,
   type ProviderSettings,
 } from "@/lib/exportSanitizer";
+import { parseLessonKeyHash, buildLessonKeyHash } from "@/lib/lessonShare";
 import adytumKeysData from "@/data/adytumKeys.json";
 
 type AppStage = "welcome" | "loading" | "lesson" | "meditating" | "answering" | "reflection_needed";
@@ -385,6 +387,9 @@ export default function App() {
   const [showProgress, setShowProgress] = useState(false);
   const [showCanonicalPreview, setShowCanonicalPreview] = useState(false);
   const [confirmClearLogs, setConfirmClearLogs] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const hashDeepLinkOpened = useRef(false);
+  const deepLinkConsumed = useRef(false);
   const [isMeditationPaused, setIsMeditationPaused] = useState(false);
   const [discoveredProviders, setDiscoveredProviders] = useState<DiscoveredProvider[]>(FALLBACK_PROVIDERS);
   const [isRefreshingProviders, setIsRefreshingProviders] = useState(false);
@@ -609,7 +614,7 @@ export default function App() {
   const handleDownloadSession = () => {
     const exportPayload = {
       exportedAt: new Date().toISOString(),
-      version: "2.4.0",
+      version: "2.5.0",
       providerSettings: sanitizeProviderSettingsForExport(providerSettings),
       stage,
       ritualState: { consciousIntention, symbolObservation, subconsciousPrompt, insightSynthesis },
@@ -700,19 +705,22 @@ export default function App() {
     void handleSend(structured);
   };
 
-  const openSelectedKeyOffline = () => {
-    const keyName = TAROT_CARD_NAMES[selectedPreviewKey] ?? "The Fool";
+  const openSelectedKeyOffline = (keyOverride?: number) => {
+    const key = keyOverride ?? selectedPreviewKey;
+    const keyName = TAROT_CARD_NAMES[key] ?? "The Fool";
+    const corr = HERMETIC_CORRESPONDENCES[key] ?? HERMETIC_CORRESPONDENCES[0];
+    const les = OFFLINE_KEY_LESSONS[key] ?? OFFLINE_KEY_LESSONS[0];
     const localLesson = [
-      `# Key ${selectedPreviewKey}: ${keyName}`,
+      `# Key ${key}: ${keyName}`,
       "",
       `### Hermetic & Architectural Correspondence`,
-      `- **Hebrew Letter & Gematria:** ${selectedCorrespondence.letter} · ${selectedCorrespondence.gematria}`,
-      `- **Planetary / Elemental Gate:** ${selectedCorrespondence.gate}`,
-      `- **Engineering Phase:** ${selectedCorrespondence.phase}`,
-      `- **Architectural Directive:** ${selectedCorrespondence.directive}`,
+      `- **Hebrew Letter & Gematria:** ${corr.letter} · ${corr.gematria}`,
+      `- **Planetary / Elemental Gate:** ${corr.gate}`,
+      `- **Engineering Phase:** ${corr.phase}`,
+      `- **Architectural Directive:** ${corr.directive}`,
       "",
-      selectedOfflineLesson
-        ? `### Offline AI Chemistry Lesson\n${selectedOfflineLesson.lesson}\n\n**Socratic Reflection:** ${selectedOfflineLesson.question}`
+      les
+        ? `### Offline AI Chemistry Lesson\n${les.lesson}\n\n**Socratic Reflection:** ${les.question}`
         : "",
       "",
       `### Practice`,
@@ -728,12 +736,66 @@ export default function App() {
       ...prev,
       cards: {
         ...prev.cards,
-        [selectedPreviewKey]: { ...prev.cards[selectedPreviewKey], lessonsOpened: (prev.cards[selectedPreviewKey]?.lessonsOpened ?? 0) + 1 },
+        [key]: { ...prev.cards[key], lessonsOpened: (prev.cards[key]?.lessonsOpened ?? 0) + 1 },
       },
     }));
   };
 
   const formatTime = (seconds: number) => `${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
+
+  // Deep link: opening with #key=N jumps straight into that key's workbench.
+  // Declared before the sync effect so the incoming hash is consumed first.
+  useEffect(() => {
+    if (hashDeepLinkOpened.current) return;
+    hashDeepLinkOpened.current = true;
+    try {
+      const deepKey = parseLessonKeyHash(window.location.hash || "");
+      if (deepKey !== null) {
+        deepLinkConsumed.current = true;
+        setSelectedPreviewKey(deepKey);
+        openSelectedKeyOffline(deepKey);
+      }
+    } catch {
+      // static preview without location — stay on welcome
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Keep the URL shareable: every selected key is reflected as #key=N.
+  useEffect(() => {
+    if (deepLinkConsumed.current) {
+      deepLinkConsumed.current = false;
+      return;
+    }
+    try {
+      window.history.replaceState(null, "", buildLessonKeyHash(selectedPreviewKey));
+    } catch {
+      // non-browser / sandboxed render — URL sync is best-effort
+    }
+  }, [selectedPreviewKey]);
+
+  const handleCopyLessonLink = async () => {
+    const key = currentKeyNumber ?? selectedPreviewKey;
+    let url = buildLessonKeyHash(key);
+    try {
+      url = `${window.location.origin}${window.location.pathname}${buildLessonKeyHash(key)}`;
+      const clip = window.navigator?.clipboard;
+      if (clip?.writeText) {
+        await clip.writeText(url);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = url;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      setLinkCopied(false);
+    }
+  };
 
   const statusBadge = (status: DiscoveredProvider["status"]) => {
     if (status === "online") return <span className="rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 px-1.5 py-0.5 text-[9px] font-mono">ONLINE</span>;
@@ -799,7 +861,7 @@ export default function App() {
       <Card className="glass-panel w-full max-w-5xl xl:max-w-6xl min-h-[100dvh] sm:min-h-0 sm:h-[92dvh] flex flex-col rounded-none sm:rounded-[24px] border-0 overflow-hidden relative">
         <CardHeader className="border-b border-amber-600/20 pb-2.5 pt-3 sm:pb-3 sm:pt-4 bg-gradient-to-b from-zinc-950/65 to-zinc-950/20 z-10">
           <p className="mx-auto text-[11px] uppercase ritual-text text-amber-300/75 text-center">
-            22-Key Hermetic AI Workbench · v2.4.0 · Local Loopback :8135
+            22-Key Hermetic AI Workbench · v2.5.0 · Local Loopback :8135
           </p>
           <CardTitle className="flex items-center justify-center gap-2.5 text-xl sm:text-[1.85rem] font-medium font-heading text-amber-300 tracking-wide">
             <Sparkles className="w-5 h-5 text-amber-400/85 shrink-0" />
@@ -840,6 +902,13 @@ export default function App() {
               className="min-h-[44px] sm:min-h-[36px] h-auto px-3.5 py-2 sm:py-1.5 text-xs text-zinc-200 hover:text-zinc-50 border border-zinc-800/80 sm:border-transparent"
             >
               <Download className="w-3.5 h-3.5 mr-1.5" /> Export Session JSON
+            </Button>
+            <Button
+              onClick={handleCopyLessonLink}
+              variant="ghost"
+              className="min-h-[44px] sm:min-h-[36px] h-auto px-3.5 py-2 sm:py-1.5 text-xs text-zinc-200 hover:text-zinc-50 border border-zinc-800/80 sm:border-transparent"
+            >
+              <Link2 className="w-3.5 h-3.5 mr-1.5" /> {linkCopied ? "Lesson Link Copied" : "Copy Lesson Link"}
             </Button>
             {!confirmClearLogs ? (
               <Button
@@ -1122,10 +1191,17 @@ export default function App() {
                     </p>
                     <div className="flex flex-wrap justify-center sm:justify-start gap-2.5 pt-1">
                       <Button
-                        onClick={openSelectedKeyOffline}
+                        onClick={() => openSelectedKeyOffline()}
                         className="min-h-[44px] h-auto bg-amber-500 hover:bg-amber-400 text-zinc-950 px-5 py-2.5 text-sm rounded-full font-medium"
                       >
                         Open Key in Workbench
+                      </Button>
+                      <Button
+                        onClick={handleCopyLessonLink}
+                        variant="outline"
+                        className="min-h-[44px] h-auto px-5 py-2.5 text-sm rounded-full border-amber-400/35 bg-zinc-900 text-amber-200 hover:bg-zinc-800"
+                      >
+                        <Link2 className="w-4 h-4 mr-1.5" /> {linkCopied ? "Lesson Link Copied" : "Copy Lesson Link"}
                       </Button>
                       <Button
                         variant="outline"
