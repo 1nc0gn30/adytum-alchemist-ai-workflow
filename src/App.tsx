@@ -29,7 +29,7 @@ import {
   type ProviderId,
   type ProviderSettings,
 } from "@/lib/exportSanitizer";
-import { parseLessonKeyHash, buildLessonKeyHash } from "@/lib/lessonShare";
+import { parseLessonKeyHash, buildLessonKeyHash, stepLessonKey } from "@/lib/lessonShare";
 import adytumKeysData from "@/data/adytumKeys.json";
 
 type AppStage = "welcome" | "loading" | "lesson" | "meditating" | "answering" | "reflection_needed";
@@ -761,6 +761,22 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Deck keyboard navigation: ←/→ steps through the 22 keys on the welcome
+  // deck without hijacking keystrokes typed into inputs or textareas.
+  useEffect(() => {
+    if (stage !== "welcome") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName ?? "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+      event.preventDefault();
+      setSelectedPreviewKey((prev) => stepLessonKey(prev, event.key === "ArrowRight" ? 1 : -1));
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [stage]);
+
   // Keep the URL shareable: every selected key is reflected as #key=N.
   useEffect(() => {
     if (deepLinkConsumed.current) {
@@ -1191,6 +1207,22 @@ export default function App() {
                     </p>
                     <div className="flex flex-wrap justify-center sm:justify-start gap-2.5 pt-1">
                       <Button
+                        variant="outline"
+                        onClick={() => setSelectedPreviewKey((prev) => stepLessonKey(prev, -1))}
+                        aria-label="Previous key"
+                        className="min-h-[44px] h-auto px-4 py-2.5 text-sm rounded-full border-amber-400/35 bg-zinc-900 text-amber-200 hover:bg-zinc-800"
+                      >
+                        ← Prev Key
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => setSelectedPreviewKey((prev) => stepLessonKey(prev, 1))}
+                        aria-label="Next key"
+                        className="min-h-[44px] h-auto px-4 py-2.5 text-sm rounded-full border-amber-400/35 bg-zinc-900 text-amber-200 hover:bg-zinc-800"
+                      >
+                        Next Key →
+                      </Button>
+                      <Button
                         onClick={() => openSelectedKeyOffline()}
                         className="min-h-[44px] h-auto bg-amber-500 hover:bg-amber-400 text-zinc-950 px-5 py-2.5 text-sm rounded-full font-medium"
                       >
@@ -1218,6 +1250,7 @@ export default function App() {
                         {isSending ? "Running AI Guide..." : providerReady ? `Run ${activeMeta.label} Guide` : "Configure AI Provider"}
                       </Button>
                     </div>
+                    <p className="text-zinc-500 text-xs">Tip: ← / → arrow keys step through the deck.</p>
                     {providerError && <p className="text-red-300 text-sm">{providerError}</p>}
                   </div>
                 </div>

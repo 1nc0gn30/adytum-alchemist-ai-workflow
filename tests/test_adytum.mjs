@@ -253,6 +253,30 @@ test('lessonShare deep links parse/build 22 keys and reject hostile input', () =
   assert.ok(out.includes('DEEP-LINK-OK'), `lessonShare round-trip failed: ${out}`);
 });
 
+test('stepLessonKey wraps the 22-key deck and clamps hostile input', () => {
+  const out = execFileSync(
+    'npx',
+    [
+      'tsx',
+      '-e',
+      `import { stepLessonKey } from './src/lib/lessonShare.ts';
+       const cases = [
+         [0, -1, 21], [21, 1, 0], [5, 1, 6], [5, -1, 4], [0, 1, 1], [21, -1, 20],
+         [99, 1, 0], [-4, -1, 21],
+       ];
+       for (const [cur, delta, want] of cases) {
+         const got = stepLessonKey(cur, delta);
+         if (got !== want) { console.error('FAIL ' + cur + ',' + delta + ' -> ' + got); process.exit(1); }
+       }
+       const nan = stepLessonKey(NaN, 1);
+       if (nan !== 1) { console.error('FAIL NaN -> ' + nan); process.exit(1); }
+       console.log('STEP-KEY-OK');`,
+    ],
+    { cwd: ROOT, encoding: 'utf8' }
+  );
+  assert.ok(out.includes('STEP-KEY-OK'), `stepLessonKey checks failed: ${out}`);
+});
+
 test('App.tsx wires lesson deep links and copy button without touching secrets', () => {
   const appSrc = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
   for (const needle of [
@@ -263,6 +287,10 @@ test('App.tsx wires lesson deep links and copy button without touching secrets',
     'Copy Lesson Link',
     'openSelectedKeyOffline(deepKey)',
     'deepLinkConsumed',
+    'stepLessonKey',
+    'aria-label="Previous key"',
+    'aria-label="Next key"',
+    'arrow keys step through the deck',
   ]) {
     assert.ok(appSrc.includes(needle), `Missing deep-link wiring: ${needle}`);
   }

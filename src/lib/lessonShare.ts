@@ -24,3 +24,16 @@ export function buildLessonKeyHash(keyNumber: number): string {
   const clamped = Math.min(MAX_KEY_NUMBER, Math.max(MIN_KEY_NUMBER, keyNumber));
   return `#key=${clamped}`;
 }
+
+/**
+ * Step one key forward (+1) or back (-1) through the 22-Key deck,
+ * wrapping 21 -> 0 and 0 -> 21. Non-integer/out-of-range input
+ * resolves to the nearest valid key before stepping.
+ */
+export function stepLessonKey(current: number, delta: 1 | -1): number {
+  const base = Number.isInteger(current)
+    ? Math.min(MAX_KEY_NUMBER, Math.max(MIN_KEY_NUMBER, current))
+    : MIN_KEY_NUMBER;
+  const span = MAX_KEY_NUMBER - MIN_KEY_NUMBER + 1;
+  return (base - MIN_KEY_NUMBER + delta + span) % span;
+}
