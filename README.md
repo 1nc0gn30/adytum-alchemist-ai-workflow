@@ -1,72 +1,106 @@
-# Adytum Planner — 22-Key Hermetic AI Workbench (`adytum-alchemist-ai-workflow`)
+<div align="center">
 
-Local-first 22 Major Arcana symbolic study workbench, offline AI-Chemistry curriculum, 5-minute BOTA contemplation timer, and negation-aware 15-rule architectural invariant gatekeeper running on `127.0.0.1:8135`, ZothOS CLI (`adytum` / `adytum-alchemist-ai-workflow`), and Zoth Studio v2.
+# Adytum Alchemist AI Workflow
 
----
+22-key Major Arcana study workbench with a loopback HTTP API on `127.0.0.1:8135`.
 
-## What It Does
+[![version](https://img.shields.io/badge/version-2.5.0-blue?style=flat-square)](package.json)
+[![license](https://img.shields.io/badge/license-MIT-green?style=flat-square)](#license)
+[![node-tests](https://img.shields.io/badge/tests-node--test-lightgrey?style=flat-square)](tests/test_adytum.mjs)
+[![pytest](https://img.shields.io/badge/tests-pytest-lightgrey?style=flat-square)](tests/test_server.py)
 
-`adytum-alchemist-ai-workflow` (`v2.5.0`) unifies three verified surfaces under one identity (**Adytum Planner — 22-Key Hermetic AI Workbench**):
-- **Standalone Web Workbench (`127.0.0.1:8135`)**: Browse all 22 Major Arcana (**Key 0 `The Fool`** → **Key 21 `The World`**) with HD card art (`/tarot/*.jpg`), Hebrew letters, gematria values, offline AI-Chemistry lessons (`src/data/adytumKeys.json`), canonical BOTA study excerpts (`public/tarot/info.txt`), and a pausable 5-minute contemplation timer with optional local Ollama (`127.0.0.1:11434`) Socratic guidance.
-- **Deterministic CLI & Loopback API (`adytum`, `server.py`)**: Query the 22 Hermetic keys (`GET /api/keys`), run negation-aware 15-rule architectural plan audits (`POST /api/validate`, `adytum validate`), and coherently auto-harden specs (`POST /api/harden`, `adytum harden`).
-- **Zoth Studio v2 God-Mode Deck (`/tools/adytum-alchemist-ai-workflow`)**: Adds the interactive Tree of Life lattice, 3D `.glb` Arcana dioramas, LTX-Video 2B loops, and live browser PRD gatekeeper alongside the embedded `:8135` workbench.
+</div>
 
----
+| Keys | Default bind | Test suites | Version |
+| --- | --- | --- | --- |
+| 22 (`src/data/adytumKeys.json`) | `127.0.0.1:8135` (`ADYTUM_PORT`) | `node --test` + `pytest` | `2.5.0` |
 
-## How It Works
-
-1. **Client-Side 22-Key State Machine (`src/App.tsx`)**: Persists session logs and 22-key progress locally in `localStorage`, defaults to local Ollama (`http://127.0.0.1:11434`), works 100% offline via bundled AI-Chemistry lessons, and strips all API credentials via `sanitizeProviderSettingsForExport()` before exporting session JSON.
-2. **Hardened Loopback Enclave Daemon (`server.py` · `127.0.0.1:8135`)**: Serves `dist/` with strict realpath containment (eliminating path-traversal oracles), `urllib.parse` loopback-only `Origin` checks, `OPTIONS` CORS preflight (`204`), `GET /health`, `GET /api/keys`, `POST /api/validate`, and `POST /api/harden`.
-3. **ZothOS CLI (`adytum` & `adytum-alchemist-ai-workflow`)**: Provides real deterministic subcommands synced byte-for-byte across `/usr/local/bin/`, `~/.local/bin/`, and `zoth-os` chroot.
-
----
-
-## ZothOS CLI & HTTP API Commands
-
-```bash
-# Inspect status, version, and local workbench URL
-adytum --help
-adytum --version
-adytum --status
-adytum --json
-adytum --ui
-
-# Real 22-Key Hermetic Planning CLI subcommands
-adytum list                                  # List all 22 Hermetic Keys & directives
-adytum key 7 --json                          # Inspect Key 7 (The Chariot / Cheth)
-adytum invariants "Sovereign Enclave" --json # Generate 22-key project invariant checklist
-adytum validate ./plan.md --json             # Run negation-aware 15-rule audit (exit 0 if >=70)
-adytum harden ./plan.md --json               # Auto-harden a draft spec to 100/100 (A+)
-adytum serve --port 8135                     # Run loopback HTTP daemon on 127.0.0.1:8135
-
-# Loopback HTTP API (:8135)
-curl -s http://127.0.0.1:8135/health
-curl -s http://127.0.0.1:8135/api/keys
-curl -s -X POST http://127.0.0.1:8135/api/validate \
-  -H 'Content-Type: application/json' \
-  -d '{"text":"Quick cloud-only prototype with no tests or boundaries."}'
-```
-
----
-
-## Quick Start & Verification
+## 30-Second Quickstart
 
 ```bash
 git clone https://github.com/1nc0gn30/adytum-alchemist-ai-workflow.git
 cd adytum-alchemist-ai-workflow
 npm install
-npm run lint     # TypeScript strict check (tsc --noEmit)
-npm test         # Node test runner: assets, secret export redaction, hygiene, HTTP API
-pytest -v        # Python server.py test suite: CORS, OPTIONS, traversal, /api/keys, /api/validate
-npm run build    # Production Vite bundle -> dist/
+npm test          # node --test tests/test_adytum.mjs
+npm run build     # production bundle -> dist/
+python3 server.py --port 8135 --host 127.0.0.1
 ```
 
----
+Open `http://127.0.0.1:8135` in a browser.
 
-## 100% Open-Access & Community Support
+## Architecture
 
-- **Open Access**: 100% free and unlocked by default with zero paywalls, blur locks, or subscriptions.
-- **☕ Buy Us a Coffee (Stripe)**: [https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X](https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X)
-- **Solana Tip Address**: `GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK` (`solana:GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK`)
+```mermaid
+flowchart LR
+  B[Browser: dist/] --> S[server.py :8135]
+  S --> K[src/data/adytumKeys.json]
+  S --> T[public/tarot/*.jpg + info.txt]
+  S --> O[Ollama 127.0.0.1:11434]
+```
 
-Engineered by **Neal Frazier Tech** ([@1nc0gn30](https://github.com/1nc0gn30)) • [NullAI Platform](https://nullai.tech) • [Zoth Studio](https://zoth.nullai.tech)
+`server.py` serves `dist/` (realpath containment, loopback-only `Origin` check) and exposes `GET`/`POST` JSON routes. The React client in `src/App.tsx` keeps session state in `localStorage` and strips credentials via `src/lib/exportSanitizer.ts` before export.
+
+## CLI / API
+
+| Command | Function |
+| --- | --- |
+| `npm run dev` | Vite dev server on port `3000` |
+| `npm run build` | Production bundle to `dist/` |
+| `npm run lint` | `tsc --noEmit` type check |
+| `npm test` | `node --test tests/test_adytum.mjs` (assets, export redaction, HTTP API) |
+| `pytest -v` | `tests/test_server.py` (CORS, traversal, routes) |
+| `python3 server.py --port 8135` | Loopback daemon on `127.0.0.1:8135` |
+| `GET /health` | Liveness check (also `/api/health`, `/api/status`) |
+| `GET /api/keys` | List all 22 keys |
+| `GET /api/keys/:id` | Single key record |
+| `POST /api/validate` | Weighted-rule plan audit (`{"text": "..."}`) |
+| `POST /api/harden` | Harden a draft spec, returns `{"hardened", "audit"}` |
+| `GET /api/providers` | Provider status (Ollama, CLI binaries) |
+| `POST /api/chat` | Chat via configured provider |
+
+```bash
+curl -s http://127.0.0.1:8135/health
+curl -s http://127.0.0.1:8135/api/keys | head -c 300
+curl -s -X POST http://127.0.0.1:8135/api/validate \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"Cloud-only prototype with no tests or boundaries."}'
+```
+
+## Repository
+
+<details>
+<summary>Tree</summary>
+
+```
+adytum-alchemist-ai-workflow/
+├── server.py                 # loopback daemon (:8135) + /api/* routes
+├── package.json              # version 2.5.0, dev/build/lint/test scripts
+├── vite.config.ts            # Vite + React + Tailwind
+├── tsconfig.json
+├── index.html
+├── netlify.toml
+├── src/
+│   ├── App.tsx               # 22-key client state machine
+│   ├── main.tsx
+│   ├── index.css
+│   ├── components/           # AdytumArcanaCard.tsx, ui/
+│   ├── data/adytumKeys.json  # 22 key records
+│   └── lib/                  # exportSanitizer.ts, lessonShare.ts, utils.ts
+├── public/
+│   ├── tarot/                # 22 card .jpg files + info.txt
+│   ├── og-banner.jpg         # 1200x630
+│   ├── sitemap.xml
+│   └── robots.txt
+├── scripts/
+│   └── generate_arcana_plates.py
+├── tests/
+│   ├── test_adytum.mjs       # node --test
+│   └── test_server.py        # pytest
+└── electron/
+```
+
+</details>
+
+## License
+
+MIT. Engineered by **Neal Frazier Tech** ([@1nc0gn30](https://github.com/1nc0gn30)) / [NullAI Platform](https://nullai.tech).
